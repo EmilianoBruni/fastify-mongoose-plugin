@@ -15,6 +15,7 @@ t.test('plugin is loaded and fastify.mongoose available', async t => {
     if (!checkEnv(t)) return;
     const app = await createApp(t);
     t.ok(app.mongoose);
+    t.ok(app.mongoose.instance);
 });
 
 t.end();

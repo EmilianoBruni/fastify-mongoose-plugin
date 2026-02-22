@@ -46,30 +46,20 @@ const initPlugin: FastifyPluginAsync<TFMPOptions> = async (
             /* istanbul ignore next */
             if (model.alias === undefined)
                 throw new Error(`No alias defined for ${model.name}`);
-
-            (decoratorPlugin as unknown as Record<string, TFMPPlugin>)[
-                model.alias
-            ] = mongoose.model(
+            const modelInstance = mongoose.model(
                 model.alias,
                 schema,
                 model.name
-            ) as unknown as TFMPPlugin;
+            );
+            decoratorPlugin[model.alias] =
+                modelInstance as unknown as (typeof decoratorPlugin)[string];
         } else {
-            // (decoratorPlugin as unknown as Record<string, TFMPPlugin<unknown>>)[
-            //     model.alias
-            //         ? model.alias
-            //         : model.name.charAt(0).toUpperCase() + model.name.slice(1)
-            // ] = mongoose.model(
-            //     model.name,
-            //     schema
-            // ) as unknown as TFMPPlugin<unknown>;
-
             const modelInstance = mongoose.model(model.name, schema);
-            decoratorPlugin[
-                model.alias
-                    ? model.alias
-                    : model.name.charAt(0).toUpperCase() + model.name.slice(1)
-            ] = modelInstance;
+            const modelKey = model.alias
+                ? model.alias
+                : model.name.charAt(0).toUpperCase() + model.name.slice(1);
+            decoratorPlugin[modelKey] =
+                modelInstance as unknown as (typeof decoratorPlugin)[string];
         }
     });
 
@@ -140,22 +130,17 @@ const walkDir = (
 
 const fixReferences = (decorator: TFMPPlugin, schema: TFMPSchema) => {
     Object.keys(schema).forEach(key => {
-        const member = schema[key];
+        const member = schema[key] as mongoose.SchemaTypeOptions<unknown>;
         if (member === undefined) return;
-        if (member instanceof mongoose.SchemaTypeOptions) {
-            if (member.type === 'ObjectId') {
-                fixReferencesObjectId(decorator, member);
-            } else if (Array.isArray(member)) {
-                member.forEach((subMember: TFMPSchema) =>
-                    fixReferencesObjectId(decorator, subMember)
-                );
-            }
-        } else {
-            // TODO: to be implemented for nested schemas
-            console.warn(
-                'Nested schemas are not yet supported for reference validation!'
+        // if (member instanceof mongoose.SchemaTypeOptions) {
+        if (member.type === 'ObjectId') {
+            fixReferencesObjectId(decorator, member);
+        } else if (Array.isArray(member)) {
+            member.forEach((subMember: TFMPSchema) =>
+                fixReferencesObjectId(decorator, subMember)
             );
         }
+        // }
     });
 };
 
@@ -176,8 +161,13 @@ const fixReferencesObjectId = (decorator: TFMPPlugin, member: TFMPSchema) => {
 
             member.validate = async (v: unknown): Promise<boolean> => {
                 try {
-                    if (decorator[ref] !== undefined) {
-                        const result = await decorator[ref]!.findById(v);
+                    const model = decorator[ref];
+                    if (
+                        model !== undefined &&
+                        'findById' in model &&
+                        typeof model.findById === 'function'
+                    ) {
+                        const result = await model.findById(v);
                         if (!result) {
                             throw new Error(
                                 `Post with ID ${v} does not exist in database!`

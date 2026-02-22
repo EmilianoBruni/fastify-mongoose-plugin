@@ -203,6 +203,44 @@ import mongoose from 'fastify-mongoose-plugin'; // replace with
 
 ## Examples
 
+### Add strong typing for your models
+
+```ts
+// Place this in your project's types file (e.g., types.d.ts or fastify.d.ts)
+
+import type { Model } from 'mongoose';
+
+// Define your document interfaces
+interface AccountDocument {
+    username: string;
+    email: string;
+    password: string;
+    createdAtUTC: Date;
+}
+
+interface PostDocument {
+    title: string;
+    content: string;
+    author: string;
+}
+
+// Augment the fastify module to add typed models
+declare module 'fastify' {
+    interface FastifyInstance {
+        mongoose: {
+            instance: typeof import('mongoose');
+            Account: Model<AccountDocument>;
+            Post: Model<PostDocument>;
+            // Add more models here...
+        };
+    }
+}
+
+// Now you get full type safety:
+// const account = new fastify.mongoose.models.Account({ username: 'test' });
+//                                                      ^-- TypeScript autocomplete!
+```
+
 ### Typescript example under @fastify/autoload
 
 Create a config file in `configs/db/db.config.ts` like this

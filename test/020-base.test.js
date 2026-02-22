@@ -42,6 +42,18 @@ t.test('Check base plugin', async t => {
         return await fastify.mongoose.Account.findOne({ email });
     });
 
+    fastify.post('/single', async ({ body }) => {
+        const { username, password, email } = body;
+        const createdAtUTC = new Date();
+        const account = new fastify.mongoose.Account();
+        account.username = username;
+        account.password = password;
+        account.email = email;
+        account.createdAtUTC = createdAtUTC;
+        await account.save();
+        return await fastify.mongoose.Account.findOne({ email });
+    });
+
     fastify.patch('/', async ({ body }) => {
         const { title, content, author } = body;
         const post = new fastify.mongoose.Post({
@@ -70,6 +82,27 @@ t.test('Check base plugin', async t => {
         let { statusCode, payload } = await fastify.inject({
             method: 'POST',
             url: '/',
+            payload: {
+                username: 'test',
+                password: 'pass',
+                email: testEmail
+            }
+        });
+
+        const { username, password, email, _id } = JSON.parse(payload);
+        t.equal(statusCode, 200);
+        t.equal(username, 'test');
+        t.equal(password, undefined);
+        t.equal(email, testEmail);
+        author_id = _id;
+    });
+
+    t.test('Create with single elements', async t => {
+        const testEmail = `${(+new Date()).toString(36).slice(-5)}@example.com`;
+
+        let { statusCode, payload } = await fastify.inject({
+            method: 'POST',
+            url: '/single',
             payload: {
                 username: 'test',
                 password: 'pass',
