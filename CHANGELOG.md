@@ -2,6 +2,13 @@
 
 _A modern Fastify plugin with support for Typescript, ES6/commonJS module, to connect to a MongoDB instance via the Mongoose ODM_
 
+## [0.3.1] - 2026-02-22
+
+### Fixed
+
+- Better Type definitions
+- Tests
+
 ## [0.3.0] - 2026-02-16
 
 ### Added
