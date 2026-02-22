@@ -15,7 +15,7 @@ declare module 'fastify' {
 
 export type TFMPPlugin = {
     instance: typeof mongoose;
-    models: Record<string, <T = unknown>() => Model<T>>;
+    [key: string]: Model<unknown> | typeof mongoose;
 };
 
 export type TFMPSchema = SchemaDefinition;
