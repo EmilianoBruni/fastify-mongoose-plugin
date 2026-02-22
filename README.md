@@ -229,11 +229,9 @@ declare module 'fastify' {
     interface FastifyInstance {
         mongoose: {
             instance: typeof import('mongoose');
-            models: {
-                Account: Model<AccountDocument>;
-                Post: Model<PostDocument>;
-                // Add more models here...
-            };
+            Account: Model<AccountDocument>;
+            Post: Model<PostDocument>;
+            // Add more models here...
         };
     }
 }
