@@ -145,8 +145,9 @@ Any models declared should follow the following format:
 {
   name: "profiles", // Required, should match name of model in database (it's the collection name)
   alias: "Profile", // Optional, an alias to inject the model as
-  mongooseSchemaDef: schemaDefinition, // Required, should match schema of model in database,
-  options: schemaOptions, // Optional, mongoose schema configurable options
+  mongooseSchemaDef: schemaDefinition, // Either mongooseSchemaDef or mongooseSchema is required, should match schema of model in database,
+  mongooseSchema: schemaInstance, // Optional, a ready mongoose.Schema instance (mutually exclusive with mongooseSchemaDef)
+  options: schemaOptions, // Optional, mongoose schema configurable options (ignored when mongooseSchema is used)
   class: classDefinition // Optional, should be an ES6 class wrapper for the model
 }
 ```
@@ -164,6 +165,15 @@ Any models declared should follow the following format:
 > ```
 >
 > Defining both `schema` and `mongooseSchemaDef` in the same model throws an error, as does defining neither.
+
+> [!NOTE]
+> Instead of a schema definition, you can pass a ready `mongoose.Schema` instance with `mongooseSchema`:
+>
+> ```javascript
+> { name: "profiles", mongooseSchema: new mongoose.Schema({ name: String }) }
+> ```
+>
+> Each model must define exactly one of: `mongooseSchema`, `mongooseSchemaDef` or the deprecated `schema`. Defining more than one (or none) throws an error. Note that `validateExistance` and reference fixing only apply to the `mongooseSchemaDef`/`schema` definition forms.
 
 or, if definitions are splitted in separate files using `modelDirPath` option:
 

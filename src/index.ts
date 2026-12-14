@@ -39,7 +39,7 @@ const initPlugin: FastifyPluginAsync<TFMPOptions> = async (
     // Validate the model definitions BEFORE opening any connection,
     // so a failure doesn't leave an open socket behind
     const validated = models.map(model => {
-        getModelSchema(model);
+        getModelSchemaDef(model);
         if (useNameAndAlias && model.alias === undefined)
             throw new Error(`No alias defined for ${model.name}`);
         // In this branch alias is guaranteed to be present
@@ -51,13 +51,31 @@ const initPlugin: FastifyPluginAsync<TFMPOptions> = async (
 
     try {
         validated.forEach(model => {
-            // Work on a copy so the user's schema object is never mutated
-            // in place (which would break schema sharing across apps/tests)
-            const modelSchema = cloneSchema(getModelSchema(model));
+            let schema: mongoose.Schema;
 
-            fixReferences(decorator, modelSchema, model.name);
+            const modelSchemaDef = getModelSchemaDef(model);
 
-            const schema = new mongoose.Schema(modelSchema, model.options);
+            if (model.mongooseSchema !== undefined) {
+                if (modelSchemaDef !== undefined)
+                    throw new Error(
+                        `Model ${model.name} defines both "mongooseSchema" and a schema definition ("mongooseSchemaDef" or the deprecated "schema"). Please define only one.`
+                    );
+                schema = model.mongooseSchema;
+            } else {
+                if (modelSchemaDef === undefined)
+                    throw new Error(
+                        `Model ${model.name} must define either "mongooseSchema" (a mongoose.Schema instance), "mongooseSchemaDef" (or the deprecated "schema").`
+                    );
+
+                // Work on a copy so the user's schema object is never
+                // mutated in place (which would break schema sharing
+                // across apps/tests)
+                const modelSchema = cloneSchema(modelSchemaDef);
+
+                fixReferences(decorator, modelSchema, model.name);
+
+                schema = new mongoose.Schema(modelSchema, model.options);
+            }
 
             if (model.class) schema.loadClass(model.class);
 
@@ -94,7 +112,13 @@ const initPlugin: FastifyPluginAsync<TFMPOptions> = async (
     decoratorPlugin = decorator;
 };
 
-const getModelSchema = (model: TFMPModel): TFMPSchema => {
+/**
+ * Resolves the schema definition (`mongooseSchemaDef` or the deprecated
+ * `schema`) for a model, validating the exclusivity rules.
+ * Returns `undefined` when the model uses a `mongooseSchema` instance
+ * instead.
+ */
+const getModelSchemaDef = (model: TFMPModel): TFMPSchema | undefined => {
     if (model.mongooseSchemaDef !== undefined) {
         if (model.schema !== undefined)
             throw new Error(
@@ -110,9 +134,7 @@ const getModelSchema = (model: TFMPModel): TFMPSchema => {
         return model.schema;
     }
 
-    throw new Error(
-        `Model ${model.name} must define either "mongooseSchemaDef" (or the deprecated "schema").`
-    );
+    return undefined;
 };
 
 const loadModelsFromPath = async (

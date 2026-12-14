@@ -70,6 +70,12 @@ export type TFMPModel = {
      */
     schema?: TFMPSchema;
     mongooseSchemaDef?: TFMPSchema;
+    /**
+     * A ready `mongoose.Schema` instance for the model.
+     * Mutually exclusive with `mongooseSchemaDef`: define exactly one
+     * (or the deprecated `schema`).
+     */
+    mongooseSchema?: Schema;
     options?: MongooseSchemaOptions;
     /**
      * Class to attach to the schema via `schema.loadClass()`

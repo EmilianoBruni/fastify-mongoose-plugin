@@ -10,7 +10,7 @@ _A modern Fastify plugin with support for Typescript, ES6/commonJS module, to co
 
 ### Added
 
-- Added `mongoseSchema` which is an instance of Mongoose.Schema
+- Added `mongooseSchema`: a `mongoose.Schema` instance to pass directly. A model must now define exactly one of `mongooseSchema`, `mongooseSchemaDef` or the deprecated `schema`
 
 ## [0.4.1] - 2026-12-14
 
