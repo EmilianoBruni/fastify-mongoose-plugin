@@ -3,6 +3,8 @@ import type {
     MongooseOptions,
     SchemaOptions as MongooseSchemaOptions,
     SchemaDefinition,
+    SchemaDefinitionProperty,
+    Schema,
     Model
 } from 'mongoose';
 import type mongoose from 'mongoose';
@@ -29,7 +31,38 @@ export type TFMPPlugin = {
     [key: string]: Model<any> | typeof mongoose;
 };
 
-export type TFMPSchema = SchemaDefinition;
+/**
+ * A single schema field definition, as understood by this plugin.
+ *
+ * In addition to the standard mongoose options, the plugin supports the
+ * custom `validateExistance` flag: when set on an ObjectId field with a
+ * `ref`, the plugin validates that the referenced document exists in the
+ * database before allowing the save.
+ *
+ * ```ts
+ * const field: TFMPField = {
+ *     type: 'ObjectId',
+ *     ref: 'Account',
+ *     validateExistance: true
+ * };
+ * ```
+ */
+export type TFMPField = SchemaDefinitionProperty & {
+    /**
+     * Plugin-specific flag: validate that the document referenced by `ref`
+     * exists in the database (only meaningful on ObjectId fields with a ref).
+     */
+    validateExistance?: boolean;
+};
+
+/**
+ * Schema definition mapping field names to their definition.
+ * Extends the standard mongoose `SchemaDefinition` with the plugin-specific
+ * `validateExistance` flag support on each field.
+ */
+export type TFMPSchema = {
+    [path: string]: TFMPField | Schema;
+} & SchemaDefinition;
 
 export type TFMPModel = {
     name: string;

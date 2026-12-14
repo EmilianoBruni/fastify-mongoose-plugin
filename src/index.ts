@@ -195,7 +195,10 @@ const walkDir = (
 
 const cloneSchema = (schema: TFMPSchema): TFMPSchema => {
     const copy: Record<string, unknown> = {};
-    for (const [key, member] of Object.entries(schema)) {
+    // TFMPSchema is an intersection type: iterate over a generic view
+    for (const [key, member] of Object.entries(
+        schema as Record<string, unknown>
+    )) {
         if (member === undefined || member === null) {
             copy[key] = member;
         } else if (Array.isArray(member)) {
@@ -327,4 +330,11 @@ const decorator = () => decoratorPlugin;
 
 export { decorator };
 
-export type { TFMPPlugin, TFMPModel, TFMPModels, TFMPOptions, TFMPSchema };
+export type {
+    TFMPPlugin,
+    TFMPModel,
+    TFMPModels,
+    TFMPOptions,
+    TFMPSchema,
+    TFMPField
+} from './types.js';
