@@ -26,52 +26,72 @@ const initPlugin: FastifyPluginAsync<TFMPOptions> = async (
             file.slice(-3) === '.js' || file.slice(-3) === '.ts'
     }
 ) => {
-    await mongoose.connect(uri, settings);
-    decoratorPlugin = { instance: mongoose };
-
     if (modelDirPath)
         models = [
             ...(await loadModelsFromPath(modelDirPath, modelPathFilter)),
             ...models
         ];
 
+    // Fail fast when the uri is not defined
+    if (!uri) throw new Error('The "uri" option must be defined');
+
+    // Validate the model definitions BEFORE opening any connection,
+    // so a failure doesn't leave an open socket behind
     models.forEach(model => {
-        const modelSchema = getModelSchema(model);
-
-        fixReferences(decoratorPlugin, modelSchema);
-
-        const schema = new mongoose.Schema(modelSchema, model.options);
-
-        if (model.class) schema.loadClass(model.class);
-
-        if (useNameAndAlias) {
-            /* istanbul ignore next */
-            if (model.alias === undefined)
-                throw new Error(`No alias defined for ${model.name}`);
-            const modelInstance = mongoose.model(
-                model.alias,
-                schema,
-                model.name
-            );
-            decoratorPlugin[model.alias] =
-                modelInstance as unknown as (typeof decoratorPlugin)[string];
-        } else {
-            const modelInstance = mongoose.model(model.name, schema);
-            const modelKey = model.alias
-                ? model.alias
-                : model.name.charAt(0).toUpperCase() + model.name.slice(1);
-            decoratorPlugin[modelKey] =
-                modelInstance as unknown as (typeof decoratorPlugin)[string];
-        }
+        getModelSchema(model);
     });
 
-    // Close connection when app is closing
-    fastify.addHook('onClose', async app => {
-        app.mongoose.instance.connection.on('close', function () {});
-        app.mongoose.instance.connection.close();
+    // Create a dedicated connection for this fastify instance,
+    // so multiple apps in the same process don't share state
+    const connection = await mongoose.createConnection(uri, settings);
+    const decorator: TFMPPlugin = { instance: mongoose };
+
+    try {
+        models.forEach(model => {
+            const modelSchema = getModelSchema(model);
+
+            fixReferences(decorator, modelSchema);
+
+            const schema = new mongoose.Schema(modelSchema, model.options);
+
+            if (model.class) schema.loadClass(model.class);
+
+            if (useNameAndAlias) {
+                /* istanbul ignore next */
+                if (model.alias === undefined)
+                    throw new Error(`No alias defined for ${model.name}`);
+                const modelInstance = connection.model(
+                    model.alias,
+                    schema,
+                    model.name
+                );
+                decorator[model.alias] =
+                    modelInstance as unknown as (typeof decorator)[string];
+            } else {
+                const modelInstance = connection.model(model.name, schema);
+                const modelKey = model.alias
+                    ? model.alias
+                    : model.name.charAt(0).toUpperCase() + model.name.slice(1);
+                decorator[modelKey] =
+                    modelInstance as unknown as (typeof decorator)[string];
+            }
+        });
+    } catch (err) {
+        // Release the dedicated connection if model registration fails,
+        // otherwise the open socket would keep the process (and tests) hanging
+        await connection.close();
+        throw err;
+    }
+
+    // Close the dedicated connection when app is closing
+    fastify.addHook('onClose', async () => {
+        await connection.close();
     });
 
-    fastify.decorate('mongoose', decoratorPlugin);
+    fastify.decorate('mongoose', decorator);
+
+    // Keep the module-level reference for the exported `decorator()` helper
+    decoratorPlugin = decorator;
 };
 
 const getModelSchema = (model: TFMPModel): TFMPSchema => {
@@ -84,7 +104,6 @@ const getModelSchema = (model: TFMPModel): TFMPSchema => {
     }
 
     if (model.schema !== undefined) {
-        // eslint-disable-next-line no-console
         console.warn(
             `[fastify-mongoose-plugin] The "schema" option in model "${model.name}" is deprecated and will be removed in a future release. Please use "mongooseSchema" instead.`
         );
