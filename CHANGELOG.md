@@ -2,6 +2,17 @@
 
 _A modern Fastify plugin with support for Typescript, ES6/commonJS module, to connect to a MongoDB instance via the Mongoose ODM_
 
+## [0.3.2] - 2026-12-14
+
+### Added
+
+- Add `mongooseSchema` parameter as the new preferred way to define a model schema
+- Throw an error when a model defines both `schema` and `mongooseSchema`, or none of them
+
+### Deprecated
+
+- The `schema` parameter is deprecated in favor of `mongooseSchema` and will be removed in a future release. It's still supported for backward compatibility, but a deprecation warning is logged when used
+
 ## [0.3.1] - 2026-02-22
 
 ### Fixed

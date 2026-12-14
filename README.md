@@ -51,7 +51,7 @@ fastify.register(
       {
         name: "posts",
         alias: "Post",
-        schema: {
+        mongooseSchema: {
           title: {
             type: String,
             required: true,
@@ -75,7 +75,7 @@ fastify.register(
       {
         name: "accounts",
         alias: "Account",
-        schema: {
+        mongooseSchema: {
           username: {
             type: String,
           },
@@ -145,11 +145,25 @@ Any models declared should follow the following format:
 {
   name: "profiles", // Required, should match name of model in database (it's the collection name)
   alias: "Profile", // Optional, an alias to inject the model as
-  schema: schemaDefinition, // Required, should match schema of model in database,
+  mongooseSchema: schemaDefinition, // Required, should match schema of model in database,
   options: schemaOptions, // Optional, mongoose schema configurable options
   class: classDefinition // Optional, should be an ES6 class wrapper for the model
 }
 ```
+
+> [!WARNING]
+> The `schema` parameter is **deprecated** in favor of `mongooseSchema` and will be removed in a future release.
+> It is still supported for backward compatibility (a deprecation warning is logged when used), but you should migrate to `mongooseSchema`:
+>
+> ```javascript
+> // Deprecated (still works with a warning)
+> { name: "profiles", schema: schemaDefinition }
+>
+> // Preferred
+> { name: "profiles", mongooseSchema: schemaDefinition }
+> ```
+>
+> Defining both `schema` and `mongooseSchema` in the same model throws an error, as does defining neither.
 
 or, if definitions are splitted in separate files using `modelDirPath` option:
 
@@ -171,7 +185,7 @@ fastify.register(mongoosePlugin, {
 });
 ```
 
-The `schemaDefinition` variable should be created according to the [Mongoose Model Specification](https://mongoosejs.com/docs/schematypes.html).
+The `schemaDefinition` variable (used by the `mongooseSchema` parameter) should be created according to the [Mongoose Model Specification](https://mongoosejs.com/docs/schematypes.html).
 
 The `schemaOptions` variable should be created according to the [Mongoose Model Options Specification](https://mongoosejs.com/docs/guide.html#options).
 
@@ -315,7 +329,7 @@ const schema: TFMPModel = {
         timestamps: true, // add createdAt and updatedAt fields
         versionKey: false // remove __v field
     },
-    schema: {
+    mongooseSchema: {
         name: { type: 'String', required: true },
         age: { type: 'Number', required: true },
         address: { type: 'String' },
