@@ -203,16 +203,51 @@ const cloneSchema = (schema: TFMPSchema): TFMPSchema => {
 const fixReferences = (
     decorator: TFMPPlugin,
     schema: TFMPSchema,
-    modelName = 'document'
+    modelName = 'document',
+    parentPath = ''
 ) => {
     Object.keys(schema).forEach(key => {
         const member = schema[key] as mongoose.SchemaTypeOptions<unknown>;
         if (member === undefined) return;
+        const path = parentPath ? `${parentPath}.${key}` : key;
         if (member.type === 'ObjectId') {
-            fixReferencesObjectId(decorator, member, modelName, key);
+            fixReferencesObjectId(decorator, member, modelName, path);
         } else if (Array.isArray(member)) {
-            member.forEach((subMember: TFMPSchema) =>
-                fixReferencesObjectId(decorator, subMember, modelName, key)
+            member.forEach(subMember => {
+                if (
+                    subMember !== null &&
+                    typeof subMember === 'object' &&
+                    (subMember as Record<string, unknown>).type === 'ObjectId'
+                ) {
+                    // Array of ObjectIds (possibly with options like ref)
+                    fixReferencesObjectId(
+                        decorator,
+                        subMember as TFMPSchema,
+                        modelName,
+                        path
+                    );
+                } else if (subMember !== null && typeof subMember === 'object') {
+                    // Nested subdocument definition: walk into it recursively
+                    fixReferences(
+                        decorator,
+                        subMember as TFMPSchema,
+                        modelName,
+                        path
+                    );
+                }
+            });
+        } else if (
+            member !== null &&
+            typeof member === 'object' &&
+            (member as Record<string, unknown>).constructor === Object
+        ) {
+            // Nested object definition (single nested subdocument):
+            // walk into it recursively
+            fixReferences(
+                decorator,
+                member as unknown as TFMPSchema,
+                modelName,
+                path
             );
         }
     });
