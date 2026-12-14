@@ -140,7 +140,7 @@ t.test(
             models: [{ name: 'instanceschema', mongooseSchema: schema }]
         });
 
-        t.ok(app.mongoose.InstanceSchema);
+        t.ok(app.mongoose.Instanceschema);
     }
 );
 
