@@ -48,7 +48,9 @@ const initPlugin: FastifyPluginAsync<TFMPOptions> = async (
 
     try {
         models.forEach(model => {
-            const modelSchema = getModelSchema(model);
+            // Work on a copy so the user's schema object is never mutated
+            // in place (which would break schema sharing across apps/tests)
+            const modelSchema = cloneSchema(getModelSchema(model));
 
             fixReferences(decorator, modelSchema);
 
@@ -169,6 +171,33 @@ const walkDir = (
         else if (filterFn(modelDirPath, file)) fileList.push(pathFile);
     });
     return fileList;
+};
+
+const cloneSchema = (schema: TFMPSchema): TFMPSchema => {
+    const copy: Record<string, unknown> = {};
+    for (const [key, member] of Object.entries(schema)) {
+        if (member === undefined || member === null) {
+            copy[key] = member;
+        } else if (Array.isArray(member)) {
+            copy[key] = member.map(sub =>
+                sub !== null && typeof sub === 'object'
+                    ? cloneSchema(sub as TFMPSchema)
+                    : sub
+            );
+        } else if (
+            typeof member === 'object' &&
+            member.constructor === Object &&
+            (member as Record<string, unknown>).type !== undefined
+        ) {
+            // A schema member definition: shallow-clone it, preserving
+            // function properties (e.g. custom validators) by reference
+            copy[key] = { ...(member as Record<string, unknown>) };
+        } else {
+            // Primitives, class instances (Date, mongoose types...), functions
+            copy[key] = member;
+        }
+    }
+    return copy as TFMPSchema;
 };
 
 const fixReferences = (decorator: TFMPPlugin, schema: TFMPSchema) => {
