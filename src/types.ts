@@ -13,9 +13,20 @@ declare module 'fastify' {
     }
 }
 
+/**
+ * Decorator added to the fastify instance.
+ *
+ * Models are registered with generic documents: the plugin cannot infer
+ * the document type from a plain schema definition. We use `any` here
+ * (with an eslint disable) because `unknown` breaks assignability —
+ * model methods are contravariant on the document type — while
+ * `Record<string, unknown>` would reject the `typeof mongoose` member.
+ */
 export type TFMPPlugin = {
     instance: typeof mongoose;
-    [key: string]: Model<unknown> | typeof mongoose;
+} & {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    [key: string]: Model<any> | typeof mongoose;
 };
 
 export type TFMPSchema = SchemaDefinition;

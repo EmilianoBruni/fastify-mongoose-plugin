@@ -62,20 +62,17 @@ const initPlugin: FastifyPluginAsync<TFMPOptions> = async (
                 /* istanbul ignore next */
                 if (model.alias === undefined)
                     throw new Error(`No alias defined for ${model.name}`);
-                const modelInstance = connection.model(
+                decorator[model.alias] = connection.model(
                     model.alias,
                     schema,
                     model.name
                 );
-                decorator[model.alias] =
-                    modelInstance as unknown as (typeof decorator)[string];
             } else {
                 const modelInstance = connection.model(model.name, schema);
                 const modelKey = model.alias
                     ? model.alias
                     : model.name.charAt(0).toUpperCase() + model.name.slice(1);
-                decorator[modelKey] =
-                    modelInstance as unknown as (typeof decorator)[string];
+                decorator[modelKey] = modelInstance;
             }
         });
     } catch (err) {
