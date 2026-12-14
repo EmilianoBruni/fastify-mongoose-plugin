@@ -52,7 +52,7 @@ const initPlugin: FastifyPluginAsync<TFMPOptions> = async (
             // in place (which would break schema sharing across apps/tests)
             const modelSchema = cloneSchema(getModelSchema(model));
 
-            fixReferences(decorator, modelSchema);
+            fixReferences(decorator, modelSchema, model.name);
 
             const schema = new mongoose.Schema(modelSchema, model.options);
 
@@ -200,23 +200,30 @@ const cloneSchema = (schema: TFMPSchema): TFMPSchema => {
     return copy as TFMPSchema;
 };
 
-const fixReferences = (decorator: TFMPPlugin, schema: TFMPSchema) => {
+const fixReferences = (
+    decorator: TFMPPlugin,
+    schema: TFMPSchema,
+    modelName = 'document'
+) => {
     Object.keys(schema).forEach(key => {
         const member = schema[key] as mongoose.SchemaTypeOptions<unknown>;
         if (member === undefined) return;
-        // if (member instanceof mongoose.SchemaTypeOptions) {
         if (member.type === 'ObjectId') {
-            fixReferencesObjectId(decorator, member);
+            fixReferencesObjectId(decorator, member, modelName, key);
         } else if (Array.isArray(member)) {
             member.forEach((subMember: TFMPSchema) =>
-                fixReferencesObjectId(decorator, subMember)
+                fixReferencesObjectId(decorator, subMember, modelName, key)
             );
         }
-        // }
     });
 };
 
-const fixReferencesObjectId = (decorator: TFMPPlugin, member: TFMPSchema) => {
+const fixReferencesObjectId = (
+    decorator: TFMPPlugin,
+    member: TFMPSchema,
+    modelName: string,
+    fieldName: string
+) => {
     if (member.type === 'ObjectId') {
         member.type = mongoose.Schema.Types.ObjectId;
 
@@ -225,32 +232,25 @@ const fixReferencesObjectId = (decorator: TFMPPlugin, member: TFMPSchema) => {
 
             if (!member.ref) {
                 throw new Error(
-                    'You must provide a reference to validate existance!'
+                    `You must provide a reference to validate existance! (model "${modelName}", field "${fieldName}")`
                 );
             }
 
             const ref = member.ref.toString();
 
             member.validate = async (v: unknown): Promise<boolean> => {
-                try {
-                    const model = decorator[ref];
-                    if (
-                        model !== undefined &&
-                        'findById' in model &&
-                        typeof model.findById === 'function'
-                    ) {
-                        const result = await model.findById(v);
-                        if (!result) {
-                            throw new Error(
-                                `Post with ID ${v} does not exist in database!`
-                            );
-                        }
+                const model = decorator[ref];
+                if (
+                    model !== undefined &&
+                    'findById' in model &&
+                    typeof model.findById === 'function'
+                ) {
+                    const result = await model.findById(v);
+                    if (!result) {
+                        throw new Error(
+                            `${ref} with ID ${v} does not exist in database!`
+                        );
                     }
-                } catch {
-                    /* istanbul ignore next */
-                    throw new Error(
-                        `Post with ID ${v} does not exist in database!`
-                    );
                 }
                 return true;
             };
