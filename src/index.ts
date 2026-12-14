@@ -37,8 +37,12 @@ const initPlugin: FastifyPluginAsync<TFMPOptions> = async (
 
     // Validate the model definitions BEFORE opening any connection,
     // so a failure doesn't leave an open socket behind
-    models.forEach(model => {
+    const validated = models.map(model => {
         getModelSchema(model);
+        if (useNameAndAlias && model.alias === undefined)
+            throw new Error(`No alias defined for ${model.name}`);
+        // In this branch alias is guaranteed to be present
+        return { ...model, alias: model.alias as string };
     });
 
     // Create a dedicated connection for this fastify instance,
@@ -47,7 +51,7 @@ const initPlugin: FastifyPluginAsync<TFMPOptions> = async (
     const decorator: TFMPPlugin = { instance: mongoose };
 
     try {
-        models.forEach(model => {
+        validated.forEach(model => {
             // Work on a copy so the user's schema object is never mutated
             // in place (which would break schema sharing across apps/tests)
             const modelSchema = cloneSchema(getModelSchema(model));
@@ -59,9 +63,7 @@ const initPlugin: FastifyPluginAsync<TFMPOptions> = async (
             if (model.class) schema.loadClass(model.class);
 
             if (useNameAndAlias) {
-                /* istanbul ignore next */
-                if (model.alias === undefined)
-                    throw new Error(`No alias defined for ${model.name}`);
+                // alias presence is validated upfront, before connecting
                 decorator[model.alias] = connection.model(
                     model.alias,
                     schema,
