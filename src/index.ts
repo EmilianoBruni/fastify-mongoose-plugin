@@ -123,9 +123,15 @@ const loadModelsFromPath = async (
 ): Promise<TFMPModels> => {
     const modelsFromPath: TFMPModels = [];
     const schemaFiles = walkDir(modelDirPath, filterFn);
-    for await (const file of schemaFiles) {
+    // walkDir returns a plain array: a simple for...of is enough,
+    // "for await" was unnecessary here
+    for (const file of schemaFiles) {
         try {
             const model = (await loadModelFromFile(file)).default;
+            if (!model)
+                throw new Error(
+                    'the file does not have a default export (expected a model definition object)'
+                );
             modelsFromPath.push(model);
         } catch (e) {
             const errorMessage = e instanceof Error ? e.message : String(e);
