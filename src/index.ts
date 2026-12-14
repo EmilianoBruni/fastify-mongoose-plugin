@@ -46,9 +46,7 @@ const initPlugin: FastifyPluginAsync<TFMPOptions> = async (
         return { ...model, alias: model.alias as string };
     });
 
-    // Create a dedicated connection for this fastify instance,
-    // so multiple apps in the same process don't share state
-    const connection = await mongoose.createConnection(uri, settings);
+    await mongoose.connect(uri, settings);
     const decorator: TFMPPlugin = { instance: mongoose };
 
     try {
@@ -65,13 +63,13 @@ const initPlugin: FastifyPluginAsync<TFMPOptions> = async (
 
             if (useNameAndAlias) {
                 // alias presence is validated upfront, before connecting
-                decorator[model.alias] = connection.model(
+                decorator[model.alias] = mongoose.model(
                     model.alias,
                     schema,
                     model.name
                 );
             } else {
-                const modelInstance = connection.model(model.name, schema);
+                const modelInstance = mongoose.model(model.name, schema);
                 const modelKey = model.alias
                     ? model.alias
                     : model.name.charAt(0).toUpperCase() + model.name.slice(1);
@@ -81,13 +79,13 @@ const initPlugin: FastifyPluginAsync<TFMPOptions> = async (
     } catch (err) {
         // Release the dedicated connection if model registration fails,
         // otherwise the open socket would keep the process (and tests) hanging
-        await connection.close();
+        await mongoose.disconnect();
         throw err;
     }
 
     // Close the dedicated connection when app is closing
     fastify.addHook('onClose', async () => {
-        await connection.close();
+        await mongoose.disconnect();
     });
 
     fastify.decorate('mongoose', decorator);
