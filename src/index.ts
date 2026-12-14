@@ -6,7 +6,7 @@ import type {
     TFMPSchema
 } from './types.js';
 import type { FastifyInstance, FastifyPluginAsync } from 'fastify';
-import { readFileSync, readdirSync, statSync } from 'fs';
+import { readFileSync, readdirSync } from 'fs';
 import { extname, join } from 'path';
 import { pathToFileURL } from 'url';
 import fp from 'fastify-plugin';
@@ -168,13 +168,28 @@ const walkDir = (
     filterFn: (dir: string, file: string) => boolean,
     fileList: string[] = []
 ): string[] => {
-    const dir = readdirSync(modelDirPath);
-    dir.forEach(file => {
-        const pathFile = join(modelDirPath, file);
-        const stat = statSync(pathFile);
-        if (stat.isDirectory())
-            fileList = walkDir(pathFile, filterFn, fileList);
-        else if (filterFn(modelDirPath, file)) fileList.push(pathFile);
+    let entries;
+    try {
+        // withFileTypes lets us distinguish directories from files
+        // without an extra statSync syscall per entry
+        entries = readdirSync(modelDirPath, { withFileTypes: true });
+    } catch (err) {
+        const code = (err as NodeJS.ErrnoException).code;
+        if (code === 'ENOENT')
+            throw new Error(
+                `The model directory "${modelDirPath}" does not exist`
+            );
+        if (code === 'ENOTDIR')
+            throw new Error(
+                `The model path "${modelDirPath}" is not a directory`
+            );
+        throw err;
+    }
+    entries.forEach(entry => {
+        const pathFile = join(modelDirPath, entry.name);
+        if (entry.isDirectory())
+            walkDir(pathFile, filterFn, fileList);
+        else if (filterFn(modelDirPath, entry.name)) fileList.push(pathFile);
     });
     return fileList;
 };
