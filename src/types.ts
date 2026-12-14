@@ -60,6 +60,11 @@ export type TFMPOptions = FastifyPluginOptions & {
     settings?: MongooseOptions;
     models?: TFMPModels;
     useNameAndAlias?: boolean;
+    /** Directory scanned recursively for model files. */
     modelDirPath?: string;
+    /**
+     * Filter deciding which files in `modelDirPath` are treated as models.
+     * Default: `.js` and `.ts` files.
+     */
     modelPathFilter?: (dir: string, file: string) => boolean;
 };

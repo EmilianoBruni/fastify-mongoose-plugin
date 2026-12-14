@@ -22,8 +22,9 @@ const initPlugin: FastifyPluginAsync<TFMPOptions> = async (
         models = [],
         useNameAndAlias = false,
         modelDirPath = undefined,
+        // Default filter: .js and .ts files.
         modelPathFilter = (_dir, file) =>
-            file.slice(-3) === '.js' || file.slice(-3) === '.ts'
+            file.endsWith('.js') || file.endsWith('.ts')
     }
 ) => {
     if (modelDirPath)
