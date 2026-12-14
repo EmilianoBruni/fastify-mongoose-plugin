@@ -226,7 +226,10 @@ const fixReferences = (
                         modelName,
                         path
                     );
-                } else if (subMember !== null && typeof subMember === 'object') {
+                } else if (
+                    subMember !== null &&
+                    typeof subMember === 'object'
+                ) {
                     // Nested subdocument definition: walk into it recursively
                     fixReferences(
                         decorator,
