@@ -20,7 +20,7 @@ t.test('Model schemas are not mutated in place by the plugin', async t => {
     };
     const frozen = snapshot(sharedSchema);
 
-    const modelDef = { name: 'reuse', mongooseSchema: sharedSchema };
+    const modelDef = { name: 'reuse', mongooseSchemaDef: sharedSchema };
 
     const first = await createApp(t, { models: [modelDef] });
     t.ok(first.mongoose.Reuse);
@@ -58,8 +58,8 @@ t.test('Registering the same schema twice in the same app works', async t => {
     app.register(mongoosePlugin, {
         uri: process.env.MONGO_URI as string,
         models: [
-            { name: 'first', mongooseSchema: sharedSchema },
-            { name: 'second', mongooseSchema: sharedSchema }
+            { name: 'first', mongooseSchemaDef: sharedSchema },
+            { name: 'second', mongooseSchemaDef: sharedSchema }
         ]
     });
 

@@ -95,23 +95,23 @@ const initPlugin: FastifyPluginAsync<TFMPOptions> = async (
 };
 
 const getModelSchema = (model: TFMPModel): TFMPSchema => {
-    if (model.mongooseSchema !== undefined) {
+    if (model.mongooseSchemaDef !== undefined) {
         if (model.schema !== undefined)
             throw new Error(
-                `Model ${model.name} defines both "mongooseSchema" and the deprecated "schema". Please remove "schema".`
+                `Model ${model.name} defines both "mongooseSchemaDef" and the deprecated "schema". Please remove "schema".`
             );
-        return model.mongooseSchema;
+        return model.mongooseSchemaDef;
     }
 
     if (model.schema !== undefined) {
         console.warn(
-            `[fastify-mongoose-plugin] The "schema" option in model "${model.name}" is deprecated and will be removed in a future release. Please use "mongooseSchema" instead.`
+            `[fastify-mongoose-plugin] The "schema" option in model "${model.name}" is deprecated and will be removed in a future release. Please use "mongooseSchemaDef" instead.`
         );
         return model.schema;
     }
 
     throw new Error(
-        `Model ${model.name} must define either "mongooseSchema" (or the deprecated "schema").`
+        `Model ${model.name} must define either "mongooseSchemaDef" (or the deprecated "schema").`
     );
 };
 

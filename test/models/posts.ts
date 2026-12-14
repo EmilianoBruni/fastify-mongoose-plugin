@@ -9,7 +9,7 @@ export class PostClass {
 const postsModel: TFMPModel = {
     name: 'posts',
     alias: 'Post',
-    mongooseSchema: {
+    mongooseSchemaDef: {
         title: {
             type: String,
             required: true

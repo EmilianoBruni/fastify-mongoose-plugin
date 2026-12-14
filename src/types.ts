@@ -66,10 +66,10 @@ export type TFMPModel = {
     alias?: string;
     /**
      * Schema definition for the model.
-     * @deprecated Use `mongooseSchema` instead. Will be removed in a future release.
+     * @deprecated Use `mongooseSchemaDef` instead. Will be removed in a future release.
      */
     schema?: TFMPSchema;
-    mongooseSchema?: TFMPSchema;
+    mongooseSchemaDef?: TFMPSchema;
     options?: MongooseSchemaOptions;
     /**
      * Class to attach to the schema via `schema.loadClass()`

@@ -12,12 +12,12 @@ t.test(
                 {
                     name: 'accounts',
                     alias: 'Account',
-                    mongooseSchema: { username: { type: String } }
+                    mongooseSchemaDef: { username: { type: String } }
                 },
                 {
                     name: 'orders',
                     alias: 'Order',
-                    mongooseSchema: {
+                    mongooseSchemaDef: {
                         // Array of plain ObjectIds
                         tags: [{ type: 'ObjectId', ref: 'Account' }],
                         // Nested subdocument with an ObjectId ref inside

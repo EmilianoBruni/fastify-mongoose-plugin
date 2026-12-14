@@ -13,7 +13,7 @@ t.test('useNameAndAlias fails upfront when a model has no alias', async t => {
     await t.rejects(
         createApp(t, {
             useNameAndAlias: true,
-            models: [{ name: 'missingalias', mongooseSchema: {} }]
+            models: [{ name: 'missingalias', mongooseSchemaDef: {} }]
         }),
         /No alias defined for missingalias/,
         'plugin registration rejects with a clear message'
@@ -29,7 +29,7 @@ t.test('useNameAndAlias works when every model has an alias', async t => {
             {
                 name: 'accounts',
                 alias: 'Account',
-                mongooseSchema: { username: { type: String } }
+                mongooseSchemaDef: { username: { type: String } }
             }
         ]
     });

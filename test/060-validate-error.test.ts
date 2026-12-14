@@ -13,12 +13,12 @@ t.test(
                 {
                     name: 'accounts',
                     alias: 'Account',
-                    mongooseSchema: { username: { type: String } }
+                    mongooseSchemaDef: { username: { type: String } }
                 },
                 {
                     name: 'comments',
                     alias: 'Comment',
-                    mongooseSchema: {
+                    mongooseSchemaDef: {
                         text: { type: String },
                         // References a model that is NOT named "Post"
                         author: {

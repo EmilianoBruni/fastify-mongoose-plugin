@@ -51,7 +51,7 @@ t.test(
 );
 
 t.test(
-    'Load model with new "mongooseSchema" parameter without warning',
+    'Load model with new "mongooseSchemaDef" parameter without warning',
     async t => {
         if (!checkEnv(t)) return;
 
@@ -71,12 +71,12 @@ t.test(
         });
 
         t.ok(app.mongoose.Post);
-        t.notOk(warningLogged, 'No deprecation warning for "mongooseSchema"');
+        t.notOk(warningLogged, 'No deprecation warning for "mongooseSchemaDef"');
     }
 );
 
 t.test(
-    'Throw error when model defines both "schema" and "mongooseSchema"',
+    'Throw error when model defines both "schema" and "mongooseSchemaDef"',
     async t => {
         if (!checkEnv(t)) return;
 
@@ -87,7 +87,7 @@ t.test(
                 {
                     name: 'conflict',
                     schema: { title: { type: String } },
-                    mongooseSchema: { title: { type: String } }
+                    mongooseSchemaDef: { title: { type: String } }
                 }
             ]
         });
@@ -96,14 +96,14 @@ t.test(
             async () => {
                 await app.ready();
             },
-            /defines both "mongooseSchema" and the deprecated "schema"/,
+            /defines both "mongooseSchemaDef" and the deprecated "schema"/,
             'Throws when both parameters are defined'
         );
     }
 );
 
 t.test(
-    'Throw error when model defines neither "schema" nor "mongooseSchema"',
+    'Throw error when model defines neither "schema" nor "mongooseSchemaDef"',
     async t => {
         if (!checkEnv(t)) return;
 
@@ -117,7 +117,7 @@ t.test(
             async () => {
                 await app.ready();
             },
-            /must define either "mongooseSchema"/,
+            /must define either "mongooseSchemaDef"/,
             'Throws when no schema is defined'
         );
     }
