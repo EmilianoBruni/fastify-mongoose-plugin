@@ -1,6 +1,6 @@
 import { checkEnv, createApp } from './helpers.js';
 import t from 'tap';
-import { decorator } from '../dist/index.js';
+import { decorator } from '../src/index.js';
 
 import accountsModel from './models/accounts.js';
 import postsModel from './models/posts.js';
@@ -14,6 +14,6 @@ t.test('Check decorator', async t => {
 
     await createApp(t, pluginOptions);
 
-    t.ok(decorator().instance);
-    t.ok(decorator().Account);
+    t.ok(decorator()?.instance);
+    t.ok(decorator()?.Account);
 });

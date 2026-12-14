@@ -20,7 +20,7 @@ t.test(
         await t.rejects(
             createApp(t, {
                 modelDirPath: fixturesDir,
-                modelPathFilter: (_dir, file) => file === 'empty-model.js'
+                modelPathFilter: (_dir, file) => file === 'empty-model.ts'
             }),
             // NOTE: pass a plain RegExp here — tap's t.rejects matches the
             // rejection against this value, it does not call it as a predicate
@@ -32,12 +32,12 @@ t.test(
         try {
             await createApp(t, {
                 modelDirPath: fixturesDir,
-                modelPathFilter: (_dir, file) => file === 'empty-model.js'
+                modelPathFilter: (_dir, file) => file === 'empty-model.ts'
             });
         } catch (err) {
             t.match(
-                err.message,
-                /Error loading schema .*empty-model\.js/,
+                (err as Error).message,
+                /Error loading schema .*empty-model\.ts/,
                 'error message names the offending file'
             );
         }

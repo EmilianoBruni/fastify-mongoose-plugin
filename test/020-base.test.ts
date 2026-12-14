@@ -1,5 +1,6 @@
 import { checkEnv, createApp, initServer, registerPlugin } from './helpers.js';
 import t from 'tap';
+import type { Types } from 'mongoose';
 
 import accountsModel from './models/accounts.js';
 import postsModel from './models/posts.js';
@@ -9,7 +10,6 @@ checkEnv(t);
 t.test('Check base plugin with no models', async t => {
     const pluginOptions = {};
 
-    // const app = createApp(t, pluginOptions);
     const app = await createApp(t, pluginOptions);
 
     t.ok(app.mongoose);
@@ -19,51 +19,64 @@ t.test('Check base plugin with no models', async t => {
 t.test('Check base plugin', async t => {
     const pluginOptions = {
         settings: {
-            config: {
-                autoIndex: true
-            }
+            autoIndex: true
         },
         models: [accountsModel, postsModel],
         useNameAndAlias: true
     };
 
-    const fastify = initServer(t, pluginOptions);
+    const fastify = initServer(t);
 
     fastify.post('/', async ({ body }) => {
-        const { username, password, email } = body;
+        const { username, password, email } = body as {
+            username: string;
+            password: string;
+            email: string;
+        };
         const createdAtUTC = new Date();
-        const account = new fastify.mongoose.Account({
-            username,
-            password,
-            email,
-            createdAtUTC
-        });
-        await account.save();
-        return await fastify.mongoose.Account.findOne({ email });
+        const Account = fastify.mongoose.Account;
+        const account =
+            Account &&
+            new Account({
+                username,
+                password,
+                email,
+                createdAtUTC
+            });
+        await account?.save();
+        return await Account?.findOne({ email });
     });
 
     fastify.post('/single', async ({ body }) => {
-        const { username, password, email } = body;
+        const { username, password, email } = body as {
+            username: string;
+            password: string;
+            email: string;
+        };
         const createdAtUTC = new Date();
-        const account = new fastify.mongoose.Account();
-        account.username = username;
-        account.password = password;
-        account.email = email;
-        account.createdAtUTC = createdAtUTC;
-        await account.save();
-        return await fastify.mongoose.Account.findOne({ email });
+        const Account = fastify.mongoose.Account;
+        const account = Account && new Account();
+        if (account) {
+            account.username = username;
+            account.password = password;
+            account.email = email;
+            account.createdAtUTC = createdAtUTC;
+            await account.save();
+        }
+        return await Account?.findOne({ email });
     });
 
     fastify.patch('/', async ({ body }) => {
-        const { title, content, author } = body;
-        const post = new fastify.mongoose.Post({
-            title,
-            content,
-            author
-        });
-        await post.save();
-        const foundPost = await fastify.mongoose.Post.findById(post._id);
-        return foundPost.toObject({ virtuals: true });
+        const { title, content, author } = body as {
+            title: string;
+            content: string;
+            author: Types.ObjectId | string;
+        };
+        const Post = fastify.mongoose.Post;
+        const post = Post && new Post({ title, content, author });
+        await post?.save();
+        const foundPost = await Post?.findById(post?.id);
+        return foundPost?.toObject({ virtuals: true });
     });
 
     registerPlugin(fastify, pluginOptions);
@@ -74,12 +87,12 @@ t.test('Check base plugin', async t => {
         t.ok(fastify.mongoose.Account);
     });
 
-    let author_id;
+    let author_id: string | undefined;
 
     t.test('Create new record', async t => {
         const testEmail = `${(+new Date()).toString(36).slice(-5)}@example.com`;
 
-        let { statusCode, payload } = await fastify.inject({
+        const { statusCode, payload } = await fastify.inject({
             method: 'POST',
             url: '/',
             payload: {
@@ -89,7 +102,12 @@ t.test('Check base plugin', async t => {
             }
         });
 
-        const { username, password, email, _id } = JSON.parse(payload);
+        const { username, password, email, _id } = JSON.parse(payload) as {
+            username: string;
+            password?: string;
+            email: string;
+            _id: string;
+        };
         t.equal(statusCode, 200);
         t.equal(username, 'test');
         t.equal(password, undefined);
@@ -100,7 +118,7 @@ t.test('Check base plugin', async t => {
     t.test('Create with single elements', async t => {
         const testEmail = `${(+new Date()).toString(36).slice(-5)}@example.com`;
 
-        let { statusCode, payload } = await fastify.inject({
+        const { statusCode, payload } = await fastify.inject({
             method: 'POST',
             url: '/single',
             payload: {
@@ -110,7 +128,12 @@ t.test('Check base plugin', async t => {
             }
         });
 
-        const { username, password, email, _id } = JSON.parse(payload);
+        const { username, password, email, _id } = JSON.parse(payload) as {
+            username: string;
+            password?: string;
+            email: string;
+            _id: string;
+        };
         t.equal(statusCode, 200);
         t.equal(username, 'test');
         t.equal(password, undefined);
@@ -131,8 +154,14 @@ t.test('Check base plugin', async t => {
             })
             .then(({ statusCode, payload }) => {
                 t.equal(statusCode, 200);
-                const { title, fullTitle, content, author } =
-                    JSON.parse(payload);
+                const { title, fullTitle, content, author } = JSON.parse(
+                    payload
+                ) as {
+                    title: string;
+                    fullTitle: string;
+                    content: string;
+                    author: string;
+                };
                 t.equal(fullTitle, 'Title: Hello World');
                 t.equal(title, 'Hello World');
                 t.equal(content, 'foo bar');

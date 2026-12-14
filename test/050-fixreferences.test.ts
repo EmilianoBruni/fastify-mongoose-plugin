@@ -1,11 +1,11 @@
 import mongoose from 'mongoose';
 import { checkEnv, createApp, initServer } from './helpers.js';
-import mongoosePlugin from '../dist/index.js';
+import mongoosePlugin from '../src/index.js';
 import t from 'tap';
 
-const snapshot = schema =>
-    JSON.stringify(schema, (key, value) =>
-        typeof value === 'function' ? value.name : value
+const snapshot = (schema: unknown) =>
+    JSON.stringify(schema, (_key, value) =>
+        typeof value === 'function' ? (value as { name?: string }).name : value
     );
 
 t.test('Model schemas are not mutated in place by the plugin', async t => {
@@ -35,7 +35,7 @@ t.test('Model schemas are not mutated in place by the plugin', async t => {
     // The original schema object must be untouched:
     // "author.type" should still be the string 'ObjectId'
     t.equal(
-        sharedSchema.author.type,
+        (sharedSchema.author as { type: unknown }).type,
         'ObjectId',
         'Original schema author.type is not mutated'
     );
@@ -56,7 +56,7 @@ t.test('Registering the same schema twice in the same app works', async t => {
 
     const app = initServer(t);
     app.register(mongoosePlugin, {
-        uri: process.env.MONGO_URI,
+        uri: process.env.MONGO_URI as string,
         models: [
             { name: 'first', mongooseSchema: sharedSchema },
             { name: 'second', mongooseSchema: sharedSchema }
@@ -68,8 +68,8 @@ t.test('Registering the same schema twice in the same app works', async t => {
     t.ok(app.mongoose.Second, 'Second model registered');
 
     // Both models must have a real ObjectId type (not the string)
-    const firstPath = app.mongoose.First.schema.path('author');
-    const secondPath = app.mongoose.Second.schema.path('author');
+    const firstPath = app.mongoose.First?.schema.path('author');
+    const secondPath = app.mongoose.Second?.schema.path('author');
     t.ok(firstPath instanceof mongoose.Schema.Types.ObjectId);
     t.ok(secondPath instanceof mongoose.Schema.Types.ObjectId);
     t.notSame(firstPath, secondPath, 'Schemas are independent objects');

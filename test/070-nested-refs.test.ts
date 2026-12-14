@@ -50,33 +50,41 @@ t.test(
         // 1. All nested ObjectId paths must be real ObjectId types,
         //    not left as the string 'ObjectId'
         t.equal(
-            Order.schema.path('tags').embeddedSchemaType.instance,
+            (
+                Order?.schema.path('tags') as mongoose.SchemaType & {
+                    embeddedSchemaType?: { instance?: string };
+                }
+            ).embeddedSchemaType?.instance,
             'ObjectId',
             'Array of ObjectIds is cast to ObjectId'
         );
         t.equal(
-            Order.schema.path('billing.customer').instance,
+            Order?.schema.path('billing.customer')?.instance,
             'ObjectId',
             'Nested subdoc field is cast to ObjectId'
         );
         // Array-of-subdocuments: mongoose exposes it via document array paths
-        const itemsPath = Order.schema.path('items');
-        const itemSchema = itemsPath.schema;
+        const itemsPath = Order?.schema.path('items') as
+            | { schema?: { path: (name: string) => { instance?: string } } }
+            | undefined;
+        const itemSchema = itemsPath?.schema;
         t.equal(
-            itemSchema.path('product').instance,
+            itemSchema?.path('product')?.instance,
             'ObjectId',
             'Array-of-subdocs field is cast to ObjectId'
         );
 
         // 2. validateExistance must actually reject a non-existent ref
         const fakeId = new mongoose.Types.ObjectId();
-        const doc = new Order({
-            billing: { customer: fakeId },
-            items: [{ product: fakeId }]
-        });
-        const err = await doc.validate().then(
+        const doc =
+            Order &&
+            new Order({
+                billing: { customer: fakeId },
+                items: [{ product: fakeId }]
+            });
+        const err = await doc?.validate().then(
             () => null,
-            e => e
+            (e: unknown) => e
         );
         t.ok(err instanceof Error, 'Nested validateExistance rejects');
         if (err instanceof Error) {

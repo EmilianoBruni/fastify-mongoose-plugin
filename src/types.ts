@@ -4,8 +4,7 @@ import type {
     SchemaOptions as MongooseSchemaOptions,
     SchemaDefinition,
     SchemaDefinitionProperty,
-    Schema,
-    Model
+    Schema
 } from 'mongoose';
 import type mongoose from 'mongoose';
 
@@ -18,17 +17,15 @@ declare module 'fastify' {
 /**
  * Decorator added to the fastify instance.
  *
- * Models are registered with generic documents: the plugin cannot infer
- * the document type from a plain schema definition. We use `any` here
- * (with an eslint disable) because `unknown` breaks assignability —
- * model methods are contravariant on the document type — while
- * `Record<string, unknown>` would reject the `typeof mongoose` member.
+ * `instance` always holds the mongoose module; every other key is a
+ * registered model. `Record<string, any>` is used for the model keys
+ * because the plugin cannot infer the concrete model type from a plain
+ * schema definition.
  */
+/* eslint-disable @typescript-eslint/no-explicit-any */
 export type TFMPPlugin = {
     instance: typeof mongoose;
-} & {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    [key: string]: Model<any> | typeof mongoose;
+    [key: string]: any;
 };
 
 /**
@@ -81,10 +78,7 @@ export type TFMPModel = {
      */
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     class?: new (...args: any[]) => any;
-} & (
-    | { schema?: TFMPSchema; mongooseSchema: TFMPSchema }
-    | { schema: TFMPSchema; mongooseSchema?: TFMPSchema }
-);
+};
 
 export type TFMPModels = Array<TFMPModel>;
 

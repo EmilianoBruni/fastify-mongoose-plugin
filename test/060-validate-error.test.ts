@@ -36,11 +36,11 @@ t.test(
         // Non-existent ObjectId: validation must fail with an error
         // referencing "Account", not the old hardcoded "Post"
         const fakeId = new mongoose.Types.ObjectId();
-        const doc = new Comment({ text: 'hello', author: fakeId });
+        const doc = Comment && new Comment({ text: 'hello', author: fakeId });
 
-        const err = await doc.validate().then(
+        const err = await doc?.validate().then(
             () => null,
-            e => e
+            (e: unknown) => e
         );
         t.ok(err instanceof Error, 'Validation rejects with an error');
         if (err instanceof Error) {

@@ -1,5 +1,4 @@
-import mongoosePlugin from '../dist/index.js';
-import { checkEnv, createApp, initServer } from './helpers.js';
+import { checkEnv, createApp, initServer, plugin } from './helpers.js';
 import t from 'tap';
 
 import accountsModel from './models/accounts.js';
@@ -8,8 +7,9 @@ import postsModel from './models/posts.js';
 t.test('Uri not defined', async t => {
     const app = initServer(t);
     try {
-        await app.register(mongoosePlugin);
-        await app.ready();
+        // Deliberately register the plugin without a uri to
+        // exercise the "uri is required" validation
+        await app.register(plugin).ready();
     } catch {
         t.pass('Throws error when uri not defined');
     }
@@ -29,7 +29,7 @@ t.test(
 
         let warningLogged = false;
         const originalWarn = console.warn;
-        console.warn = msg => {
+        console.warn = (msg?: unknown) => {
             if (typeof msg === 'string' && msg.includes('deprecated'))
                 warningLogged = true;
             originalWarn(msg);
@@ -57,7 +57,7 @@ t.test(
 
         let warningLogged = false;
         const originalWarn = console.warn;
-        console.warn = msg => {
+        console.warn = (msg?: unknown) => {
             if (typeof msg === 'string' && msg.includes('deprecated'))
                 warningLogged = true;
             originalWarn(msg);
@@ -81,8 +81,8 @@ t.test(
         if (!checkEnv(t)) return;
 
         const app = initServer(t);
-        app.register(mongoosePlugin, {
-            uri: process.env.MONGO_URI,
+        app.register(plugin, {
+            uri: process.env.MONGO_URI as string,
             models: [
                 {
                     name: 'conflict',
@@ -93,7 +93,9 @@ t.test(
         });
 
         await t.rejects(
-            app.ready(),
+            async () => {
+                await app.ready();
+            },
             /defines both "mongooseSchema" and the deprecated "schema"/,
             'Throws when both parameters are defined'
         );
@@ -106,13 +108,15 @@ t.test(
         if (!checkEnv(t)) return;
 
         const app = initServer(t);
-        app.register(mongoosePlugin, {
-            uri: process.env.MONGO_URI,
+        app.register(plugin, {
+            uri: process.env.MONGO_URI as string,
             models: [{ name: 'empty' }]
         });
 
         await t.rejects(
-            app.ready(),
+            async () => {
+                await app.ready();
+            },
             /must define either "mongooseSchema"/,
             'Throws when no schema is defined'
         );

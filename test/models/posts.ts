@@ -1,10 +1,12 @@
+import type { TFMPModel } from '../../src/types.js';
+
 export class PostClass {
-    get fullTitle() {
-        return `Title: ${this.title}`;
+    get fullTitle(): string {
+        return `Title: ${(this as { title?: string }).title}`;
     }
 }
 
-export default {
+const postsModel: TFMPModel = {
     name: 'posts',
     alias: 'Post',
     mongooseSchema: {
@@ -24,3 +26,5 @@ export default {
     },
     class: PostClass
 };
+
+export default postsModel;
