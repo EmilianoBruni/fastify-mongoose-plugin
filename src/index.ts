@@ -187,8 +187,7 @@ const walkDir = (
     }
     entries.forEach(entry => {
         const pathFile = join(modelDirPath, entry.name);
-        if (entry.isDirectory())
-            walkDir(pathFile, filterFn, fileList);
+        if (entry.isDirectory()) walkDir(pathFile, filterFn, fileList);
         else if (filterFn(modelDirPath, entry.name)) fileList.push(pathFile);
     });
     return fileList;

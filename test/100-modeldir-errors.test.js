@@ -25,17 +25,20 @@ t.test('a non-existent modelDirPath fails with a readable error', async t => {
     );
 });
 
-t.test('a modelDirPath that is not a directory fails with a readable error', async t => {
-    if (!checkEnv(t)) return;
+t.test(
+    'a modelDirPath that is not a directory fails with a readable error',
+    async t => {
+        if (!checkEnv(t)) return;
 
-    await t.rejects(
-        createApp(t, {
-            modelDirPath: notADir
-        }),
-        /The model path .*package\.json" is not a directory/,
-        'plugin registration rejects with a clear message'
-    );
-});
+        await t.rejects(
+            createApp(t, {
+                modelDirPath: notADir
+            }),
+            /The model path .*package\.json" is not a directory/,
+            'plugin registration rejects with a clear message'
+        );
+    }
+);
 
 t.test('walkDir still loads models recursively', async t => {
     if (!checkEnv(t)) return;
