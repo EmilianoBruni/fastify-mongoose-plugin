@@ -5,7 +5,7 @@
     "main": "dist/index.js",
     "scripts": {
         "test": "npm run tsc && tap -j1 --allow-incomplete-coverage \"./test/**/*.test.?(c)[tj]s\"",
-        "build:watch": "nodemon -e json,ts -w src -x \"tsc\"",
+        "build:watch": "nodemon -e json,ts -w src -x \"tsc -p tsconfig.build.json\"",
         "buildcjs": "rollup ./dist/index.js --file ./dist/index.cjs --format cjs",
         "clean": "rimraf ./dist, rimraf .tap",
         "lint": "eslint \"src/**/*.[jt]s?(x)\" \"test/**/*.?(c)[jt]s\"",
@@ -13,7 +13,7 @@
         "build": "npm run tsc && npm run buildcjs",
         "prepublishOnly": "npm run build && npm test",
         "test:ci": "npm run prepublishOnly",
-        "tsc": "tsc"
+        "tsc": "tsc -p tsconfig.build.json"
     },
     "keywords": [
         "nodejs",
