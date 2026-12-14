@@ -41,7 +41,13 @@ export type TFMPModel = {
     schema?: TFMPSchema;
     mongooseSchema?: TFMPSchema;
     options?: MongooseSchemaOptions;
-    class?: () => void;
+    /**
+     * Class to attach to the schema via `schema.loadClass()`
+     * (virtuals, instance methods, helpers). Must be a class constructor,
+     * not an arbitrary function.
+     */
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    class?: new (...args: any[]) => any;
 } & (
     | { schema?: TFMPSchema; mongooseSchema: TFMPSchema }
     | { schema: TFMPSchema; mongooseSchema?: TFMPSchema }
