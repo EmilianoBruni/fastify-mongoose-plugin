@@ -1,4 +1,3 @@
-import mongoose from 'mongoose';
 import mongoosePlugin from '../dist/index.js';
 import { checkEnv, createApp, initServer } from './helpers.js';
 import t from 'tap';
@@ -14,7 +13,6 @@ t.test('Uri not defined', async t => {
     } catch {
         t.pass('Throws error when uri not defined');
     }
-    await app.close();
 });
 
 t.test('plugin is loaded and fastify.mongoose available', async t => {
@@ -99,8 +97,6 @@ t.test(
             /defines both "mongooseSchema" and the deprecated "schema"/,
             'Throws when both parameters are defined'
         );
-        await mongoose.disconnect();
-        await app.close();
     }
 );
 
@@ -120,9 +116,5 @@ t.test(
             /must define either "mongooseSchema"/,
             'Throws when no schema is defined'
         );
-        await mongoose.disconnect();
-        await app.close();
     }
 );
-
-t.end();
