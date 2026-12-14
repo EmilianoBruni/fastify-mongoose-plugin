@@ -1,6 +1,7 @@
 export default {
     name: 'accounts',
     alias: 'Account',
+    // Deprecated parameter "schema", kept to test backward compatibility
     schema: {
         username: {
             type: String

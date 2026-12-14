@@ -23,10 +23,18 @@ export type TFMPSchema = SchemaDefinition;
 export type TFMPModel = {
     name: string;
     alias?: string;
-    schema: SchemaDefinition;
+    /**
+     * Schema definition for the model.
+     * @deprecated Use `mongooseSchema` instead. Will be removed in a future release.
+     */
+    schema?: TFMPSchema;
+    mongooseSchema?: TFMPSchema;
     options?: MongooseSchemaOptions;
     class?: () => void;
-};
+} & (
+    | { schema?: TFMPSchema; mongooseSchema: TFMPSchema }
+    | { schema: TFMPSchema; mongooseSchema?: TFMPSchema }
+);
 
 export type TFMPModels = Array<TFMPModel>;
 

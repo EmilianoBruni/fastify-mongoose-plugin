@@ -36,9 +36,11 @@ const initPlugin: FastifyPluginAsync<TFMPOptions> = async (
         ];
 
     models.forEach(model => {
-        fixReferences(decoratorPlugin, model.schema);
+        const modelSchema = getModelSchema(model);
 
-        const schema = new mongoose.Schema(model.schema, model.options);
+        fixReferences(decoratorPlugin, modelSchema);
+
+        const schema = new mongoose.Schema(modelSchema, model.options);
 
         if (model.class) schema.loadClass(model.class);
 
@@ -70,6 +72,28 @@ const initPlugin: FastifyPluginAsync<TFMPOptions> = async (
     });
 
     fastify.decorate('mongoose', decoratorPlugin);
+};
+
+const getModelSchema = (model: TFMPModel): TFMPSchema => {
+    if (model.mongooseSchema !== undefined) {
+        if (model.schema !== undefined)
+            throw new Error(
+                `Model ${model.name} defines both "mongooseSchema" and the deprecated "schema". Please remove "schema".`
+            );
+        return model.mongooseSchema;
+    }
+
+    if (model.schema !== undefined) {
+        // eslint-disable-next-line no-console
+        console.warn(
+            `[fastify-mongoose-plugin] The "schema" option in model "${model.name}" is deprecated and will be removed in a future release. Please use "mongooseSchema" instead.`
+        );
+        return model.schema;
+    }
+
+    throw new Error(
+        `Model ${model.name} must define either "mongooseSchema" (or the deprecated "schema").`
+    );
 };
 
 const loadModelsFromPath = async (

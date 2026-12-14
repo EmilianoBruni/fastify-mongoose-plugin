@@ -7,7 +7,7 @@ export class PostClass {
 export default {
     name: 'posts',
     alias: 'Post',
-    schema: {
+    mongooseSchema: {
         title: {
             type: String,
             required: true
